@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Hashing & Salting Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .hash-box {
+            word-break: break-all;
+        }
+        .loader {
+            border-top-color: #3498db;
+            -webkit-animation: spin 1s linear infinite;
+            animation: spin 1s linear infinite;
+        }
+        @-webkit-keyframes spin {
+            0% { -webkit-transform: rotate(0deg); }
+            100% { -webkit-transform: rotate(360deg); }
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-7xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-cyan-400">Interactive Password Hashing Simulator</h1>
+            <p class="mt-4 text-lg text-gray-400">See why "salting" passwords is critical for security.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- SECTION: NO SALT -->
+            <div class="bg-gray-800 p-6 rounded-2xl border border-red-500/50 shadow-lg">
+                <h2 class="text-3xl font-bold text-center text-red-400 mb-2">Scenario 1: Hashing Without Salt</h2>
+                <p class="text-center text-gray-400 mb-6">A common but insecure method.</p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="password-no-salt" class="block text-sm font-medium text-gray-300 mb-1">Enter a Password:</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="password-no-salt" class="w-full bg-gray-700 border border-gray-600 rounded-md p-2 text-white focus:ring-2 focus:ring-red-500 focus:outline-none" placeholder="Try 'password' or '123456'">
+                            <button id="hash-btn-no-salt" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-md transition-colors">Hash It</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Generated MD5 Hash:</label>
+                        <div id="hash-output-no-salt" class="hash-box bg-gray-900 p-3 rounded-md font-mono text-sm text-red-300 min-h-[42px]"></div>
+                    </div>
+                </div>
+
+                <div class="mt-8 border-t border-gray-700 pt-6">
+                    <h3 class="text-xl font-semibold text-center text-gray-200">Simulate Attack</h3>
+                    <p class="text-center text-gray-400 text-sm mb-4">How an attacker would try to crack this hash.</p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <button id="dict-attack-btn-no-salt" class="bg-gray-600 hover:bg-gray-500 text-white font-semibold py-2 px-4 rounded-md transition-colors disabled:opacity-50" disabled>Dictionary Attack</button>
+                        <button id="brute-attack-btn-no-salt" class="bg-gray-600 hover:bg-gray-500 text-white font-semibold py-2 px-4 rounded-md transition-colors disabled:opacity-50" disabled>Brute-Force Attack</button>
+                        <button id="stop-brute-attack-btn-no-salt" class="bg-yellow-600 hover:bg-yellow-700 text-white font-semibold py-2 px-4 rounded-md transition-colors hidden">Stop Attack</button>
+                    </div>
+                    <div id="attack-result-no-salt" class="mt-4 p-4 bg-gray-900 rounded-lg min-h-[80px] text-center flex items-center justify-center">
+                        <span class="text-gray-500">Attack results will appear here...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: WITH SALT -->
+            <div class="bg-gray-800 p-6 rounded-2xl border border-cyan-500/50 shadow-lg">
+                <h2 class="text-3xl font-bold text-center text-cyan-400 mb-2">Scenario 2: Hashing With Salt</h2>
+                <p class="text-center text-gray-400 mb-6">The modern, secure standard.</p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="password-with-salt" class="block text-sm font-medium text-gray-300 mb-1">Enter the Same Password:</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="password-with-salt" class="w-full bg-gray-700 border border-gray-600 rounded-md p-2 text-white focus:ring-2 focus:ring-cyan-500 focus:outline-none" placeholder="Try 'password' or '123456'">
+                            <button id="hash-btn-with-salt" class="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold py-2 px-4 rounded-md transition-colors">Hash It</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="salt-input" class="block text-sm font-medium text-gray-300 mb-1">Enter or Generate Salt:</label>
+                        <div class="flex gap-2">
+                             <input type="text" id="salt-input" class="w-full bg-gray-900 p-3 rounded-md font-mono text-sm text-gray-400 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                             <button id="generate-salt-btn" class="bg-gray-600 hover:bg-gray-500 text-white font-semibold py-2 px-4 rounded-md transition-colors">Generate</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Password + Salt Hash:</label>
+                        <div id="hash-output-with-salt" class="hash-box bg-gray-900 p-3 rounded-md font-mono text-sm text-cyan-300 min-h-[42px]"></div>
+                    </div>
+                </div>
+
+                 <div class="mt-8 border-t border-gray-700 pt-6">
+                    <h3 class="text-xl font-semibold text-center text-gray-200">Simulate Attack</h3>
+                    <p class="text-center text-gray-400 text-sm mb-4">See how the salt changes the game.</p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <button id="dict-attack-btn-with-salt" class="bg-gray-600 hover:bg-gray-500 text-white font-semibold py-2 px-4 rounded-md transition-colors disabled:opacity-50" disabled>Dictionary Attack</button>
+                        <button id="brute-attack-btn-with-salt" class="bg-gray-600 hover:bg-gray-500 text-white font-semibold py-2 px-4 rounded-md transition-colors disabled:opacity-50" disabled>Brute-Force Attack</button>
+                    </div>
+                    <div id="attack-result-with-salt" class="mt-4 p-4 bg-gray-900 rounded-lg min-h-[80px] text-center flex items-center justify-center">
+                        <span class="text-gray-500">Attack results will appear here...</span>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const passwordNoSaltInput = document.getElementById('password-no-salt');
+        const hashBtnNoSalt = document.getElementById('hash-btn-no-salt');
+        const hashOutputNoSalt = document.getElementById('hash-output-no-salt');
+        const dictAttackBtnNoSalt = document.getElementById('dict-attack-btn-no-salt');
+        const bruteAttackBtnNoSalt = document.getElementById('brute-attack-btn-no-salt');
+        const attackResultNoSalt = document.getElementById('attack-result-no-salt');
+        const stopBruteAttackBtnNoSalt = document.getElementById('stop-brute-attack-btn-no-salt');
+
+        const passwordWithSaltInput = document.getElementById('password-with-salt');
+        const hashBtnWithSalt = document.getElementById('hash-btn-with-salt');
+        const saltInput = document.getElementById('salt-input');
+        const generateSaltBtn = document.getElementById('generate-salt-btn');
+        const hashOutputWithSalt = document.getElementById('hash-output-with-salt');
+        const dictAttackBtnWithSalt = document.getElementById('dict-attack-btn-with-salt');
+        const bruteAttackBtnWithSalt = document.getElementById('brute-attack-btn-with-salt');
+        const attackResultWithSalt = document.getElementById('attack-result-with-salt');
+        
+        // --- State ---
+        let currentUnsaltedHash = '';
+        let currentSaltedHash = '';
+        let currentSalt = '';
+        let bruteForceIntervalId = null;
+
+        // --- Dictionary for Attack (Rainbow Table) ---
+        // Pre-computed MD5 hashes of common passwords
+        const rainbowTable = {
+            "5f4dcc3b5aa765d61d8327deb882cf99": "password",
+            "e10adc3949ba59abbe56e057f20f883e": "123456",
+            "827ccb0eea8a706c4c34a16891f84e7b": "12345",
+            "202cb962ac59075b964b07152d234b70": "123",
+            "7c6a180b36896a0a8c02787eeafb0e4c": "12345678",
+            "d8578edf8458ce06fbc5bb76a58c5ca4": "qwerty",
+            "00000000000000000000000000000000": "        " // Dummy for animation
+        };
+
+        // --- Helper Functions ---
+        function showLoader(element) {
+            element.innerHTML = `<div class="flex items-center justify-center gap-3">
+                <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-500 h-8 w-8"></div>
+                <span class="text-gray-300 font-medium">Attacking...</span>
+            </div>`;
+        }
+        
+        function generateSalt(length = 16) {
+            let result = '';
+            const characters = 'abcdef0123456789';
+            for (let i = 0; i < length; i++) {
+                result += characters.charAt(Math.floor(Math.random() * characters.length));
+            }
+            return result;
+        }
+
+        // --- Event Listeners & Logic ---
+
+        // Scenario 1: No Salt
+        hashBtnNoSalt.addEventListener('click', () => {
+            const password = passwordNoSaltInput.value;
+            if (!password) {
+                alert('Please enter a password first.');
+                return;
+            }
+            currentUnsaltedHash = CryptoJS.MD5(password).toString();
+            hashOutputNoSalt.textContent = currentUnsaltedHash;
+            dictAttackBtnNoSalt.disabled = false;
+            bruteAttackBtnNoSalt.disabled = false;
+            attackResultNoSalt.innerHTML = '<span class="text-gray-500">Ready to attack.</span>';
+        });
+
+        dictAttackBtnNoSalt.addEventListener('click', () => {
+            showLoader(attackResultNoSalt);
+            setTimeout(() => {
+                const crackedPassword = rainbowTable[currentUnsaltedHash];
+                if (crackedPassword) {
+                    attackResultNoSalt.innerHTML = `<div class="text-center">
+                        <p class="text-2xl font-bold text-green-400">CRACKED!</p>
+                        <p class="text-gray-300">Password found in dictionary: <strong class="font-mono">${crackedPassword}</strong></p>
+                        <p class="text-sm text-gray-500 mt-2">The pre-computed hash matched the stored hash.</p>
+                    </div>`;
+                } else {
+                    attackResultNoSalt.innerHTML = `<div class="text-center">
+                        <p class="text-2xl font-bold text-yellow-400">Safe (for now)</p>
+                        <p class="text-gray-300">Password not found in our small dictionary.</p>
+                         <p class="text-sm text-gray-500 mt-2">An attacker would use a much larger dictionary.</p>
+                    </div>`;
+                }
+            }, 1500); // Simulate network/lookup time
+        });
+        
+        bruteAttackBtnNoSalt.addEventListener('click', () => {
+            attackResultNoSalt.innerHTML = `<div class="text-center w-full">
+                <p class="font-semibold text-gray-300 mb-2">Brute-forcing... (short passwords only for demo)</p>
+                <p class="font-mono text-xl text-yellow-400" id="brute-attempt-no-salt">a</p>
+            </div>`;
+            
+            dictAttackBtnNoSalt.classList.add('hidden');
+            bruteAttackBtnNoSalt.classList.add('hidden');
+            stopBruteAttackBtnNoSalt.classList.remove('hidden');
+
+            const targetHash = currentUnsaltedHash;
+            const charset = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            let currentAttempt = '';
+            let attempts = 0;
+            const maxAttempts = 100000; // Safety break
+            
+            function nextGuess(guess) {
+                let i = guess.length - 1;
+                while (i >= 0) {
+                    const charIndex = charset.indexOf(guess[i]);
+                    if (charIndex < charset.length - 1) {
+                        return guess.substring(0, i) + charset[charIndex + 1] + guess.substring(i + 1);
+                    }
+                    guess = guess.substring(0, i) + charset[0] + guess.substring(i + 1);
+                    i--;
+                }
+                return charset[0] + guess;
+            }
+            
+            function resetNoSaltAttackButtons() {
+                dictAttackBtnNoSalt.classList.remove('hidden');
+                bruteAttackBtnNoSalt.classList.remove('hidden');
+                stopBruteAttackBtnNoSalt.classList.add('hidden');
+            }
+            
+            currentAttempt = 'a';
+            bruteForceIntervalId = setInterval(() => {
+                const currentHash = CryptoJS.MD5(currentAttempt).toString();
+                
+                if (attempts % 200 === 0) { // Update UI less frequently for performance
+                     document.getElementById('brute-attempt-no-salt').textContent = currentAttempt;
+                }
+                
+                if (currentHash === targetHash) {
+                    clearInterval(bruteForceIntervalId);
+                    attackResultNoSalt.innerHTML = `<div class="text-center">
+                        <p class="text-2xl font-bold text-green-400">CRACKED!</p>
+                        <p class="text-gray-300">Found by brute-force: <strong class="font-mono">${currentAttempt}</strong></p>
+                        <p class="text-sm text-gray-500 mt-2">Took ${attempts.toLocaleString()} attempts.</p>
+                    </div>`;
+                    resetNoSaltAttackButtons();
+                    return;
+                }
+                
+                currentAttempt = nextGuess(currentAttempt);
+                attempts++;
+
+                if (attempts > maxAttempts) {
+                    clearInterval(bruteForceIntervalId);
+                     attackResultNoSalt.innerHTML = `<div class="text-center">
+                        <p class="text-2xl font-bold text-red-400">Attack Timed Out</p>
+                        <p class="text-gray-300">Could not crack within ${maxAttempts.toLocaleString()} attempts.</p>
+                        <p class="text-sm text-gray-500 mt-2">Real attacks are more patient!</p>
+                    </div>`;
+                    resetNoSaltAttackButtons();
+                }
+            }, 1); // Fast simulation
+        });
+
+        stopBruteAttackBtnNoSalt.addEventListener('click', () => {
+            if (bruteForceIntervalId) {
+                clearInterval(bruteForceIntervalId);
+                attackResultNoSalt.innerHTML = `<div class="text-center">
+                    <p class="text-2xl font-bold text-yellow-400">Attack Stopped</p>
+                    <p class="text-gray-300">Brute-force attack was cancelled by the user.</p>
+                </div>`;
+                dictAttackBtnNoSalt.classList.remove('hidden');
+                bruteAttackBtnNoSalt.classList.remove('hidden');
+                stopBruteAttackBtnNoSalt.classList.add('hidden');
+            }
+        });
+
+
+        // Scenario 2: With Salt
+        generateSaltBtn.addEventListener('click', () => {
+            saltInput.value = generateSalt();
+        });
+
+        hashBtnWithSalt.addEventListener('click', () => {
+            const password = passwordWithSaltInput.value;
+            if (!password) {
+                alert('Please enter a password first.');
+                return;
+            }
+            currentSalt = saltInput.value;
+            if (!currentSalt) {
+                alert('Please enter or generate a salt to see its effect.');
+                return;
+            }
+            const saltedPassword = password + currentSalt;
+            currentSaltedHash = CryptoJS.MD5(saltedPassword).toString();
+
+            hashOutputWithSalt.textContent = currentSaltedHash;
+            
+            dictAttackBtnWithSalt.disabled = false;
+            bruteAttackBtnWithSalt.disabled = false;
+            attackResultWithSalt.innerHTML = '<span class="text-gray-500">Ready to attack.</span>';
+        });
+        
+        dictAttackBtnWithSalt.addEventListener('click', () => {
+            showLoader(attackResultWithSalt);
+            setTimeout(() => {
+                attackResultWithSalt.innerHTML = `<div class="text-center">
+                    <p class="text-2xl font-bold text-cyan-400">FAILED!</p>
+                    <p class="text-gray-300">The dictionary attack is useless.</p>
+                    <p class="text-sm text-gray-500 mt-2">The random salt changes the final hash, so our pre-computed hashes don't match, even for the same password.</p>
+                </div>`;
+            }, 1500);
+        });
+
+        bruteAttackBtnWithSalt.addEventListener('click', () => {
+             showLoader(attackResultWithSalt);
+             setTimeout(() => {
+                attackResultWithSalt.innerHTML = `<div class="text-center">
+                    <p class="text-2xl font-bold text-cyan-400">IMPRACTICAL</p>
+                    <p class="text-gray-300">Brute-force is now extremely slow.</p>
+                    <p class="text-sm text-gray-500 mt-2">The attacker must try every password guess <strong class="text-cyan-300">with this user's unique salt</strong>. They cannot use pre-computed tables and must perform a full hash calculation for every single guess, for every single user.</p>
+                </div>`;
+            }, 1500);
+        });
+        
+        // Sync inputs for easier comparison
+        passwordNoSaltInput.addEventListener('keyup', (e) => passwordWithSaltInput.value = e.target.value);
+        passwordWithSaltInput.addEventListener('keyup', (e) => passwordNoSaltInput.value = e.target.value);
+
+    </script>
+</body>
+</html>
+
